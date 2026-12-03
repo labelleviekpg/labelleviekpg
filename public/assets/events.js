@@ -124,7 +124,7 @@
 
   var MOIS = ["January","February","March","April","May","June",
               "July","August","September","October","November","December"];
-  var JOURS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  var JOURS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
   function iso(d){
     return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") +
@@ -143,6 +143,43 @@
     return null;
   }
 
+  /* ---------- la semaine ----------
+     La maison se loue a la semaine, du dimanche au dimanche. On ne choisit
+     donc pas un jour d'arrivee et un jour de depart : on choisit une
+     semaine, et une deuxieme si l'on veut la remise. Cliquer n'importe quel
+     jour revient a cliquer sa semaine. */
+  function dimancheDe(j){
+    var d = new Date(j + "T00:00:00");
+    d.setDate(d.getDate() - d.getDay());
+    return iso(d);
+  }
+  function plusJours(j, n){
+    var d = new Date(j + "T00:00:00");
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  }
+  /* Une semaine dont une seule nuit est prise ne se vend pas entiere : la
+     proposer serait promettre ce qu'on ne peut pas tenir. Une semaine hors
+     calendrier non plus. */
+  /* Etirer sur plusieurs semaines ne vaut que si tout tient debout entre
+     les deux : une nuit prise au milieu couperait le sejour en deux. */
+  function toutLibre(a, d){
+    for (var j = a; j < d; j = plusJours(j, 1)){
+      if (prise(j) || !saisonDe(j)) return false;
+    }
+    return true;
+  }
+  function semaineLibre(dim){
+    /* Les sept nuits, pas une seule : une semaine a cheval sur le debut du
+       calendrier a des nuits qui ne sont dans aucune saison, et le moteur
+       les facturerait zero. */
+    for (var k = 0; k < 7; k++){
+      var j = plusJours(dim, k);
+      if (prise(j) || !saisonDe(j)) return false;
+    }
+    return true;
+  }
+
   /* ---------- le calendrier ---------- */
   function dessineMois(){
     var c = el("mois");
@@ -153,7 +190,7 @@
       html += '<div class="mois"><h4>' + MOIS[d.getMonth()] + " " + d.getFullYear() + "</h4>";
       html += '<div class="jours">';
       for (var k = 0; k < 7; k++) html += '<span class="tete">' + JOURS[k] + "</span>";
-      var premier = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7;
+      var premier = new Date(d.getFullYear(), d.getMonth(), 1).getDay();
       for (var v = 0; v < premier; v++) html += "<span></span>";
       var fin = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
       for (var j = 1; j <= fin; j++){
@@ -162,13 +199,17 @@
         if (prise(jour)) cls.push("pris");
         else if (s) cls.push(s.mode === "privee" ? "privee" : "hotel");
         else cls.push("hors");
-        if (jour === el("a").value) cls.push("bord");
-        if (jour === el("d").value) cls.push("bord");
-        if (el("a").value && el("d").value && jour > el("a").value && jour < el("d").value)
-          cls.push("entre");
+        var a = el("a").value, dd = el("d").value;
+        if (a && dd && jour >= a && jour < dd)
+          cls.push(jour === a || jour === plusJours(dd, -1) ? "bord" : "entre");
+        var dim = dimancheDe(jour), libre = semaineLibre(dim);
+        if (!libre) cls.push("mure");
         html += '<button type="button" class="' + cls.join(" ") + '" data-j="' + jour +
-                '" title="' + (prise(jour) ? "Taken" : s ? E(s.nom) : "Outside the calendar") + '">' +
-                j + "</button>";
+                '" data-sem="' + dim + '"' + (libre ? "" : " disabled") +
+                ' title="' + (prise(jour) ? "Taken"
+                  : !libre ? "That week is not free"
+                  : s ? E(s.nom) + " \u00b7 week of " + dim : "Outside the calendar") +
+                '">' + j + "</button>";
       }
       html += "</div></div>";
     }
@@ -176,12 +217,18 @@
   }
 
   function clicJour(e){
-    var b = e.target.closest("button[data-j]");
-    if (!b) return;
-    var j = b.getAttribute("data-j");
+    var b = e.target.closest("button[data-sem]");
+    if (!b || b.disabled) return;
+    var dim = b.getAttribute("data-sem");
     var a = el("a").value, dd = el("d").value;
-    if (!a || (a && dd) || j <= a){ el("a").value = j; el("d").value = ""; }
-    else el("d").value = j;
+    /* Premier clic, une semaine. Deuxieme clic plus loin, on etire jusqu'a
+       lui, a condition que tout ce qui separe les deux soit libre. */
+    if (a && dd && dim > a && toutLibre(a, plusJours(dim, 7))){
+      el("d").value = plusJours(dim, 7);
+    } else {
+      el("a").value = dim;
+      el("d").value = plusJours(dim, 7);
+    }
     tailleLesJours();
     dessineMois();
     dessineOptions();
@@ -1016,8 +1063,9 @@
   }
 
   function attente(){
-    return '<p class="aide">Pick an arrival and a departure on the calendar, ' +
-           'or type them above, and the price appears here.</p>';
+    return '<p class="aide">Choose a week on the calendar and the price ' +
+           'appears here. A second week further on costs thirty per cent ' +
+           'less than the first.</p>';
   }
 
   /* Le detail ligne a ligne. Rien ne doit rester implicite : chaque nuit avec

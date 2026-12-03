@@ -372,10 +372,15 @@ body[data-visionneuse=oui] .barre{opacity:0;pointer-events:none}
   box-shadow:inset 0 0 0 1px rgba(120,81,0,.14)}
 .cal .jours button.hors{color:#B9B0A2}
 .cal .jours button.pris{background:#CBBCA4;color:#6E6250;text-decoration:line-through;cursor:not-allowed}
+/* Une semaine dont une nuit est deja prise ne se vend pas entiere. Les jours
+   libres qui l'entourent s'eteignent avec elle : laisser leur couleur
+   promettrait un sejour impossible. */
+.cal .jours button.mure{opacity:.3;cursor:not-allowed}
+.cal .jours button.mure:hover{outline:0}
 .cal .jours button.entre{background:var(--secondary);color:var(--cream)}
 .cal .jours button.bord{background:var(--primary);color:var(--cream);font-weight:500;
   box-shadow:inset 0 0 0 2px var(--gold)}
-.cal .jours button:hover:not(.pris){outline:1px solid var(--accent)}
+.cal .jours button:hover:not(.pris):not(.mure){outline:1px solid var(--accent)}
 .navmois{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:26px}
 @media (max-width:700px){
   /* sur telephone les fleches tiennent leur ligne, la legende passe dessous */

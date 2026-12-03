@@ -668,10 +668,12 @@ ecris("events/index.html", page({
   <div class="pl">
     <div class="centre">
       <span class="sur">Availability</span>
-      <h2>Pick your window</h2>
+      <h2>Choose your week</h2>
       <hr class="filet c">
-      <p class="lead" style="margin-top:22px;max-width:60ch;margin-inline:auto">Click an
-      arrival, then a departure. Crossed dates are already taken.</p>
+      <p class="lead" style="margin-top:22px;max-width:60ch;margin-inline:auto">The
+      house goes by the week, Sunday to Sunday. Click one for seven nights, or
+      click a second one further on to take them both. Crossed dates are
+      already taken.</p>
     </div>
     <div class="pl" style="padding-inline:0">
       <div class="navmois">
