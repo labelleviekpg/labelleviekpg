@@ -91,6 +91,16 @@ npx wrangler d1 execute labelleviekpg --remote \
   --command "SELECT recu, nom, mail, tel, sujet, message FROM messages ORDER BY recu DESC LIMIT 20"
 ```
 
+## Les cles de l'equipe
+
+`src/garde.js` porte la meme liste que les deux autres depots : une empreinte
+SHA-256 par personne, et le nom qui va avec. Alex, Fah et David partagent un
+mot, Milky a le sien. Elle garde ici la liste des inscrits, qui vit dans cette
+base et ne peut donc pas se faire verifier ailleurs.
+
+Allonger la liste se fait dans les trois depots a la fois. Voir le `CLAUDE.md`
+du depot `site`.
+
 ## La porte de /events
 
 La page evenements n'est pas la vitrine : elle porte les dates libres et les

@@ -1,7 +1,18 @@
-/* Le mot de passe de l'equipe, le meme que sur les deux autres outils :
-   trois personnes, une seule chose a retenir. Il n'existe ici que sous forme
-   d'empreinte, et ce fichier n'est jamais servi au navigateur. */
-const EMPREINTE = "885ce216a1891e9429900a67cf8efc0d6555debbb9f040a87acb7fbb050fafec";
+/* L'equipe. Une empreinte par personne, et le nom qui va avec : la cle dit
+   maintenant qui entre, et plus seulement qu'on a le droit d'entrer. C'est
+   ce nom qui signe les prix et les courriers, sans que personne le retape.
+
+   Alex, Fah et David gardent le mot qu'ils partagent : trois personnes, une
+   seule chose a retenir. Milky a le sien.
+
+   Les mots eux-memes ne sont nulle part ici, et ces fonctions ne sont jamais
+   servies au navigateur. Pour tout remplacer sans rien redeployer, poser
+   LBV_CLE sur le projet Cloudflare : elle prend alors le pas sur la liste,
+   et il faut la poser sur les trois Workers pour qu'ils restent d'accord. */
+const EQUIPE = [
+  { nom: "Alex, Fah ou David", empreinte: "cc14a3088040600e708a83690b8503f80b0a08ae183e26989171af7ab5074f25" },
+  { nom: "Milky",              empreinte: "957e639d52e2c5ea0bbfa8ba209c401d8a03d00db31742dfc98d302f3ffca17a" }
+];
 
 export async function empreinte(texte){
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte));
@@ -18,13 +29,32 @@ export function memeTexte(a, b){
   return d === 0;
 }
 
+/* Un clavier de telephone met une majuscule au premier caractere et un
+   copier-coller traine une espace. Le mot ne se joue pas a ca : on enleve
+   les espaces et on compare sans tenir compte de la casse, comme les deux
+   autres outils. Ici on comparait la casse telle quelle, et la meme cle
+   ouvrait deux outils sur trois. */
+function range(x){ return String(x || "").trim(); }
+
 export async function barre(requete, env){
-  const donnee = requete.headers.get("x-lbv-cle") || "";
+  const donnee = range(requete.headers.get("x-lbv-cle"));
   if (!donnee) return json({ erreur: "mauvaise_cle" }, 401);
+  return (await membre(donnee, env)) ? null : json({ erreur: "mauvaise_cle" }, 401);
+}
+
+/* Qui est derriere la cle, ou null. On parcourt toute la liste meme apres
+   avoir trouve : s'arreter au premier nom donnerait a chaque membre une
+   duree de reponse differente. */
+export async function membre(cle, env){
+  const donnee = range(cle);
+  if (!donnee) return null;
   const posee = env && env.LBV_CLE;
-  const bon = posee ? memeTexte(donnee, posee)
-                    : memeTexte(await empreinte(donnee), EMPREINTE);
-  return bon ? null : json({ erreur: "mauvaise_cle" }, 401);
+  if (posee)
+    return memeTexte(donnee, range(posee)) ? { nom: "L'equipe" } : null;
+  const e = await empreinte(donnee.toUpperCase());
+  let trouve = null;
+  for (const m of EQUIPE) if (memeTexte(e, m.empreinte)) trouve = m;
+  return trouve;
 }
 
 export function json(corps, statut, cache){

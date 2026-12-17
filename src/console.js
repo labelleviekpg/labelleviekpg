@@ -20,6 +20,7 @@ const PAGES = {
 /* Ce que les pages de la console appellent. Liste fermee : aucun chemin
    construit depuis l'URL du visiteur. */
 const ROUTES = [
+  "/api/moi",
   "/api/demandes",
   "/api/demandes/supprime",
   "/api/bloque",
