@@ -427,11 +427,37 @@ body[data-visionneuse=oui] .barre{opacity:0;pointer-events:none}
 .seances td{padding:4px 0 4px 6px}
 .seances td:first-of-type{width:46%}
 .seances input.nb{width:62px;padding:5px 6px;text-align:right}
-.seances .hr{width:100%;max-width:140px;padding:5px 6px;
+.seances .hr{width:100%;min-width:92px;max-width:140px;padding:5px 6px;
   border:1px solid var(--trait);background:#fff;color:var(--primary);
   font:400 13px/1.3 var(--sans);border-radius:0}
 .seances .u{font-size:11.5px;color:var(--secondary);margin-left:5px}
 .seances .aide{display:block;margin-top:7px}
+.seances td[colspan]{padding-left:0}
+
+/* Comment on va a une sortie. Trois reponses sous la prestation, pas un
+   menu deroulant : on les lit toutes les trois d'un coup, et le prix du
+   minibus se voit avant d'etre choisi, pas apres. */
+.trajet{margin-top:10px;padding-top:10px;border-top:1px solid var(--trait)}
+.trajet .pt{display:block;font-size:11px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--secondary);margin-bottom:6px}
+.trajet .trois{display:grid;gap:6px}
+.trajet .tj{display:block;width:100%;text-align:left;cursor:pointer;
+  border:1px solid var(--trait);background:#fff;padding:8px 10px;
+  border-radius:0;font:inherit;color:var(--primary)}
+.trajet .tj b{display:block;font-weight:500;font-size:13.5px}
+.trajet .tj i{display:block;font-style:normal;font-size:11.5px;
+  color:var(--secondary);margin-top:2px}
+.trajet .tj:hover{border-color:var(--accent)}
+.trajet .tj.on{border-color:var(--accent);background:var(--cream2);
+  box-shadow:inset 2px 0 0 var(--accent)}
+.trajet .tj.on b{color:var(--secondary)}
+
+/* Le trajet d'une sortie se lit sous elle, decale : c'est une ligne du
+   devis, pas une prestation de plus dans la liste. */
+.nuits tr.sous td:first-child{padding-left:22px;color:var(--secondary);
+  font-size:13px}
+.nuits tr.sous td:first-child::before{content:"\21B3";margin-right:7px;
+  color:var(--accent);opacity:.7}
 
 /* Le planning s'ouvre en deux colonnes des qu'on regle une prestation : le
    panneau a gauche, la semaine a droite. On remplit en voyant ce qu'on

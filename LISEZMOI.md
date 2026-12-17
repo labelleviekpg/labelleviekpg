@@ -150,6 +150,22 @@ npx wrangler d1 execute labelleviekpg --remote \
   --command "SELECT mail, nom, source, verifie, vu, visites FROM inscrits ORDER BY vu DESC LIMIT 30"
 ```
 
+## Composer sa semaine
+
+La page `/events` ne vend pas des forfaits. Une fois entré, le client coche ce
+qu'il veut, puis **Mark the days** ouvre la semaine sous la prestation.
+
+- un repas prend les jours qu'on lui donne, et une heure de service
+- une séance prend en plus le nombre de personnes : douze ne passent pas sous
+  douze paires de mains en même temps
+- une sortie hors de la maison demande **comment on y va** : la camionnette à
+  300 THB par personne aller-retour, le scooter, ou rien du tout. Le trajet se
+  lit sous la sortie, avec son nombre de places.
+
+Tout cela remonte dans le tableau de la semaine, puis dans le devis ligne à
+ligne. Le navigateur n'envoie que des intentions : jours, heures, effectifs.
+Le moteur refait tous les prix.
+
 ## Ce qui reste ouvert
 
 Voir `A-TRANCHER.md`.

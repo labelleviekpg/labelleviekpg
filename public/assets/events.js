@@ -406,7 +406,7 @@
             (tous ? "Every day of the stay" : cpt + " of " + n.length + " days") +
             "</span>") +
       '<button type="button" class="change" data-ouvre="' + E(id) + '">' +
-      (ouvert ? "Done" : indicatif ? "Mark the days" : "Pick the days") + "</button>"];
+      (ouvert ? "Done" : "Mark the days") + "</button>"];
     if (!ouvert) return h.join("");
     h.push('<span class="raccourcis">' +
       '<button type="button" data-tout="' + E(id) + '">All</button>' +
@@ -439,14 +439,33 @@
         v.push((hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm);
     return v;
   })();
-  function choixHeure(id, j, choisie){
-    return '<select class="hr" data-sh="' + E(id) + "|" + j +
+  function choixHeure(id, j, choisie, repas){
+    return '<select class="hr" data-' + (repas ? "rh" : "sh") + '="' + E(id) + "|" + j +
       '" aria-label="Time on ' + puce(j) + '">' +
-      '<option value=""' + (choisie ? "" : " selected") + ">No time yet</option>" +
+      '<option value=""' + (choisie ? "" : " selected") + ">Not set</option>" +
       QUARTS.map(function(t){
         return '<option value="' + t + '"' + (t === choisie ? " selected" : "") +
           ">" + t + "</option>";
       }).join("") + "</select>";
+  }
+
+  /* Un repas se sert a une heure. Elle ne change pas son prix, elle dit a
+     la cuisine quand servir, et c'est elle qui fait apparaitre le diner dans
+     la semaine a sa place. On ne demande pas combien de personnes : tout le
+     monde mange. */
+  function listeHeures(o, pris){
+    var js = (pris.jours || []).slice().sort();
+    if (!js.length) return "";
+    var h = ['<div class="seances"><span class="pt">What time</span><table><tbody>'];
+    js.forEach(function(j){
+      h.push("<tr><th>" + puce(j) + "</th><td>" +
+        choixHeure(o.id, j, (pris.heures && pris.heures[j]) || "", true) +
+        "</td></tr>");
+    });
+    h.push('</tbody></table><span class="aide">Optional. ' +
+      "It is what puts the meal at its hour in your week." +
+      "</span></div>");
+    return h.join("");
   }
 
   function listeSeances(o, pris){
@@ -467,6 +486,29 @@
       "It is what turns a list into a plan for the people who look after you." +
       "</span></div>");
     return h.join("");
+  }
+
+  /* Comment on va la-bas. Le minibus de la maison se facture, la moto et le
+     scooter ne coutent rien. Les trois ne sont pas qu'un prix : le matin de
+     la sortie, l'equipe doit savoir qui attendre devant la porte, a qui
+     sortir un casque, et qui part de son cote. */
+  var TRAJETS = [
+    ["nous",  "We take you",         "both ways, door to door"],
+    ["moto",  "We go by motorbike",  "nothing to pay, we give you the way"],
+    ["libre", "We make our own way", "nothing to pay"]
+  ];
+  function choixTransport(o, pris){
+    var cur = pris.transport || "nous";
+    var prix = REGLES && REGLES.transport ? REGLES.transport : 0;
+    return '<div class="reglage trajet"><span class="pt">Getting there</span>' +
+      '<span class="trois">' + TRAJETS.map(function(t){
+        var on = t[0] === cur;
+        return '<button type="button" class="tj' + (on ? " on" : "") +
+          '" data-tj="' + E(o.id) + "|" + t[0] + '" aria-pressed="' +
+          (on ? "true" : "false") + '"><b>' + E(t[1]) + "</b><i>" +
+          (t[0] === "nous" && prix ? sou(prix) + " THB a person, " + t[2] : t[2]) +
+          "</i></button>";
+      }).join("") + "</span></div>";
   }
 
   var OUVERT = null;   /* l'option dont le choix de jours est deplie */
@@ -521,8 +563,10 @@
       var pris = PRIS[o.id];
       var h = [];
       if (pris){
-        if (o.choix === "jours")
+        if (o.choix === "jours"){
           h.push('<div class="reglage">' + stripJours(o.id, pris.jours, OUVERT === o.id) + "</div>");
+          h.push(listeHeures(o, pris));
+        }
         else if (o.choix === "sessions" || o.choix === "sessions-jours"){
           /* Quand des jours sont marques, c'est eux qui font le compte : on
              n'en laisse pas deux a tenir en accord. */
@@ -564,6 +608,9 @@
             h.push(listeSeances(o, pris));
           }
         }
+        /* Une sortie se paie deux fois : la prestation, puis le trajet. On
+           le demande ici et pas au moment de payer. */
+        if (o.loin) h.push(choixTransport(o, pris));
       }
       return h.join("");
     })(o);
@@ -675,14 +722,18 @@
       if (PRIS[id].gens) q[id].gens = PRIS[id].gens;
       /* On n'envoie que les seances des jours encore marques : un jour
          decoche ne doit pas continuer a se facturer depuis un vieux reglage. */
+      var oo = optionDe(id);
+      if (oo && oo.loin) q[id].transport = PRIS[id].transport || "nous";
       if (PRIS[id].jours && PRIS[id].jours.length){
-        var sv = {};
+        var sv = {}, hv = {};
         PRIS[id].jours.forEach(function(j){
-          var o = optionDe(id);
-          if (!o || !o.gens) return;
-          sv[j] = seanceDuJour(o, PRIS[id], j);
+          if (!oo) return;
+          if (oo.gens) sv[j] = seanceDuJour(oo, PRIS[id], j);
+          else if (PRIS[id].heures && PRIS[id].heures[j])
+            hv[j] = PRIS[id].heures[j];
         });
         if (Object.keys(sv).length) q[id].seances = sv;
+        if (Object.keys(hv).length) q[id].heures = hv;
       }
     }
     return q;
@@ -732,6 +783,15 @@
         if (PRIS[kg])
           PRIS[kg].gens = Math.max(1, Math.min(monde(), parseInt(t.value, 10) || 1));
         redessine(true); return;
+      }
+      if (t.matches("[data-rh]")){
+        var pr = t.getAttribute("data-rh").split("|");
+        if (PRIS[pr[0]]){
+          if (!PRIS[pr[0]].heures) PRIS[pr[0]].heures = {};
+          if (t.value) PRIS[pr[0]].heures[pr[1]] = t.value;
+          else delete PRIS[pr[0]].heures[pr[1]];
+        }
+        redessine(false); return;
       }
       if (t.matches("input[data-sg]") || t.matches("[data-sh]")){
         var quoi = t.matches("input[data-sg]") ? "gens" : "h";
@@ -795,6 +855,11 @@
       var v;
       if ((v = b.getAttribute("data-ouvre")) !== null){
         OUVERT = OUVERT === v ? null : v; redessine(false); return;
+      }
+      if ((v = b.getAttribute("data-tj")) !== null){
+        var pt = v.split("|");
+        if (PRIS[pt[0]]) PRIS[pt[0]].transport = pt[1];
+        redessine(true); return;
       }
       if ((v = b.getAttribute("data-tout")) !== null){
         if (PRIS[v]) PRIS[v].jours = null; redessine(true); return;
@@ -1087,9 +1152,15 @@
     var p = rang.cle.split(":");
     if (p[0] !== "o") return null;
     var o = optionDe(p[1]);
-    if (!o || !o.gens || !PRIS[o.id]) return null;
-    var v = seanceDuJour(o, PRIS[o.id], j);
-    return { gens: v.gens, h: v.h };
+    if (!o || !PRIS[o.id]) return null;
+    if (o.gens){
+      var v = seanceDuJour(o, PRIS[o.id], j);
+      return { gens: v.gens, h: v.h };
+    }
+    /* Un repas n'a pas d'effectif a montrer : tout le monde mange. Il a une
+       heure, et c'est elle qu'on vient chercher dans la semaine. */
+    var hr = PRIS[o.id].heures && PRIS[o.id].heures[j];
+    return hr ? { gens: "", h: hr } : null;
   }
 
   function branchePlan(){
@@ -1200,6 +1271,11 @@
     var p = v.personnes, q = l.quantite || 1;
     var nj = l.joursRetenus || v.nuits;
     var bout = [];
+    /* Le trajet se compte en places : autant que de personnes emmenees,
+       chaque fois qu'on y va. Le faire passer par la regle des convives le
+       multipliait une seconde fois par le groupe entier. */
+    if (l.trajet) return q + (q > 1 ? " seats" : " seat") +
+      " \u00d7 " + enMonnaie(l.prix);
     if (l.unite === 3) return (q > 1 ? q + " \u00d7 " : "") +
       "once for the stay, " + enMonnaie(l.prix);
     if (q > 1) bout.push(q + " \u00d7");
@@ -1213,10 +1289,17 @@
     return bout.join(" ");
   }
 
-  /* Les jours retenus, quand ce n'est pas tout le sejour. */
+  /* Les jours retenus, quand ce n'est pas tout le sejour. Chacun porte ce
+     qu'on y a pose : le monde de la seance et son heure. C'est ce qui fait
+     la difference entre une ligne de facture et un rendez-vous. */
   function joursDe(l){
     if (!l.jours || !l.jours.length) return "";
-    return '<span class="sai">' + l.jours.map(puce).join(", ") + "</span>";
+    return '<span class="sai">' + l.jours.map(function(j){
+      var s = l.seances && l.seances[j];
+      var h = s ? s.h : (l.heures ? l.heures[j] : "");
+      var g = s && s.gens ? s.gens : 0;
+      return puce(j) + (g ? ", " + g : "") + (h ? " at " + h : "");
+    }).join(" \u00b7 ") + "</span>";
   }
 
   function detail(v){
@@ -1254,7 +1337,7 @@
       for (var k = 0; k < v.lignes.length; k++){
         var l = v.lignes[k];
         var jj = joursDe(l);
-        h.push("<tr><td>" + E(l.nom) + "</td><td>" +
+        h.push("<tr" + (l.trajet ? ' class="sous"' : "") + "><td>" + E(l.nom) + "</td><td>" +
           '<span class="sai">' + calculDe(l, v) + "</span>" +
           (jj ? "<br>" + jj : "") + "</td><td>" +
           enMonnaie(l.total) + "</td></tr>");
@@ -1309,7 +1392,8 @@
     h.push("<tr><td>The house, breakfast included</td><td>" +
       enMonnaie(v.hebergement) + "</td></tr>");
     for (j = 0; j < v.lignes.length; j++)
-      h.push("<tr><td>" + E(v.lignes[j].nom) + "</td><td>" +
+      h.push("<tr" + (v.lignes[j].trajet ? ' class="sous"' : "") + "><td>" +
+        E(v.lignes[j].nom) + "</td><td>" +
         enMonnaie(v.lignes[j].total) + "</td></tr>");
     h.push("</tbody><tfoot><tr><td>Total</td><td>" + enMonnaie(v.total) +
       "</td></tr></tfoot></table>");
