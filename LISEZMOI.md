@@ -103,6 +103,9 @@ du depot `site`.
 
 ## La porte de /events
 
+Le chemin complet d'une prestation, de la console jusqu'a cette page et
+retour, est decrit pas a pas dans `CHEMINEMENT.md` du depot `site`.
+
 La page evenements n'est pas la vitrine : elle porte les dates libres et les
 prix a la baht. **On n'y entre qu'en laissant une adresse.** Tant que la
 porte n'est pas franchie, les montants sortent masques et le plan de semaine

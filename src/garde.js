@@ -10,7 +10,7 @@
    LBV_CLE sur le projet Cloudflare : elle prend alors le pas sur la liste,
    et il faut la poser sur les trois Workers pour qu'ils restent d'accord. */
 const EQUIPE = [
-  { nom: "Alex, Fah ou David", empreinte: "cc14a3088040600e708a83690b8503f80b0a08ae183e26989171af7ab5074f25" },
+  { nom: "Alex, Fah or David", empreinte: "cc14a3088040600e708a83690b8503f80b0a08ae183e26989171af7ab5074f25" },
   { nom: "Milky",              empreinte: "957e639d52e2c5ea0bbfa8ba209c401d8a03d00db31742dfc98d302f3ffca17a" }
 ];
 
