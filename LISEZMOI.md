@@ -91,6 +91,52 @@ npx wrangler d1 execute labelleviekpg --remote \
   --command "SELECT recu, nom, mail, tel, sujet, message FROM messages ORDER BY recu DESC LIMIT 20"
 ```
 
+## La porte de /events
+
+La page evenements n'est pas la vitrine : elle porte les dates libres et les
+prix a la baht. **On n'y entre qu'en laissant une adresse.** Tant que la
+porte n'est pas franchie, les montants sortent masques et le plan de semaine
+reste ferme.
+
+Deux chemins :
+
+- **Google.** Il nous donne une adresse deja verifiee et un nom, sans que
+  personne tape quoi que ce soit. Le jeton qu'il renvoie est verifie cote
+  serveur contre les cles publiques de Google : le croire sur parole
+  ouvrirait la porte a qui sait poster trois bouts de base64.
+- **L'adresse a la main.** Nous ne la verifions pas : nous ne savons pas
+  encore envoyer un code, et faire patienter un prospect devant une boite
+  vide serait pire que de le laisser entrer. La colonne `verifie` distingue
+  les deux, et on ne relance pas une adresse non verifiee comme une autre.
+
+La fiche part dans la table `inscrits`, un jeton tire au sort est pose en
+cookie pour six mois, et le formulaire de demande se remplit tout seul : on
+ne redemande pas ce qu'on a deja.
+
+**Pour allumer le bouton Google**, il faut un identifiant client OAuth. Sur
+[console.cloud.google.com](https://console.cloud.google.com/apis/credentials) :
+*Create credentials* → *OAuth client ID* → *Web application*. Dans
+*Authorized JavaScript origins*, mettre les adresses d'ou la page est servie,
+une par ligne, par exemple `https://labelleviekpg.com` et
+`https://labelleviekpg.labelleviekpg.workers.dev`. Aucune *redirect URI* n'est
+necessaire, le jeton revient dans la page. Puis poser l'identifiant, qui
+n'est pas un secret et vit donc dans `wrangler.jsonc` :
+
+```
+"vars": { "GOOGLE_CLIENT": "...-....apps.googleusercontent.com" }
+```
+
+Sans cet identifiant le script de Google n'est meme pas charge, le bouton ne
+s'affiche pas, et seule l'adresse a la main reste. Rien ne casse.
+
+Pour lire les inscrits : la console, onglet **Who signed in**, qui les
+telecharge aussi en table. Ou directement :
+
+```
+npx wrangler d1 execute labelleviekpg --remote \
+  --command "SELECT mail, nom, source, verifie, vu, visites FROM inscrits ORDER BY vu DESC LIMIT 30"
+```
+
 ## Ce qui reste ouvert
 
 Voir `A-TRANCHER.md`.

@@ -3,6 +3,7 @@
 import { contact } from "./contact.js";
 import { estMoteur, moteur } from "./moteur.js";
 import { estConsole, console_ } from "./console.js";
+import { estPorte, porte } from "./inscrits.js";
 
 export default {
   async fetch(requete, env){
@@ -10,6 +11,11 @@ export default {
 
     if (chemin === "/api/contact"){
       try { return await contact(requete, env); }
+      catch { return erreur(); }
+    }
+
+    if (estPorte(chemin)){
+      try { return await porte(chemin, requete, env); }
       catch { return erreur(); }
     }
 

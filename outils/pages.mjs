@@ -604,11 +604,6 @@ ${final(CTA[0], CTA[1])}`
 /* ============================================================ */
 /*  EVENTS : la maison entiere, pour un groupe                  */
 /* ============================================================ */
-const GOOGLE_G = '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-  '<path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.5h12c-.3 2-1.6 5-4.5 7l6.9 5.3C42.5 36.5 45 31 45 24.5z"/>' +
-  '<path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-6.9-5.3c-1.9 1.3-4.4 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9.1l-7.1 5.5C8 41.2 15.4 46 24 46z"/>' +
-  '<path fill="#FBBC05" d="M11.5 28.5c-.5-1.4-.7-2.9-.7-4.5s.3-3.1.7-4.5l-7.1-5.5C2.9 17 2 20.4 2 24s.9 7 2.4 10z"/>' +
-  '<path fill="#EA4335" d="M24 10.5c3.2 0 6 1.1 8.2 3.2l6.1-6.1C34.9 4.1 29.9 2 24 2 15.4 2 8 6.8 4.4 14l7.1 5.5c1.8-5.3 6.7-9.1 12.5-9.1z"/></svg>';
 
 ecris("events/index.html", page({
   url: "/events", actif: "/events", ogImage: "deck-salah",
@@ -620,15 +615,22 @@ ecris("events/index.html", page({
   <div class="boite">
     <span class="sur">Private events</span>
     <h2 id="porte-t">See dates and prices</h2>
-    <p>Sign in once and the calendar, the calculator and our rates open up.</p>
-    <button type="button" class="gg" id="porte-go">${GOOGLE_G}Continue with Google</button>
-    <button type="button" class="sinon" id="porte-non">Look around without signing in</button>
-    <p class="note"><strong>Signing in opens the prices.</strong> Look around and you keep
-    the dates, the calendar and everything you can add to a stay, with the figures
-    held back. You can sign in at any moment.</p>
-    <p class="note"><strong>This is a demonstration.</strong> Nothing is asked of you and
-    nothing is created: no password, no account, no email. The real sign in comes
-    later.</p>
+    <p>The calendar, the calculator and our rates in full. Leave us an email
+    and they open.</p>
+    <div class="gg-zone" id="porte-gg" hidden></div>
+    <p class="ou" id="porte-ou" hidden><span>or</span></p>
+    <form class="form porte-f" id="porte-f" novalidate>
+      <div><label for="porte-nom">Your name</label>
+        <input id="porte-nom" name="nom" autocomplete="name"></div>
+      <div><label for="porte-mail">Email</label>
+        <input id="porte-mail" name="mail" type="email" autocomplete="email"
+          inputmode="email" required></div>
+      <button type="submit" class="bt" id="porte-go">Open the calendar</button>
+    </form>
+    <p class="dit" id="porte-dit" role="status" aria-live="polite"></p>
+    <p class="note">Your address stays with us. We write to you about your own
+    dates and about nothing else, and one line in reply takes you off the list
+    for good. You will not have to type it again when you ask for a quote.</p>
   </div>
 </div>
 

@@ -9,24 +9,22 @@
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
 
   /* ---------- la porte ----------
-     Une demonstration, pas une vraie connexion : aucun mot de passe n'est
-     demande, aucun compte n'est cree, rien n'est envoye nulle part. Le but
-     est de montrer a quoi ressemblera l'accueil d'un prospect.
+     Cette page n'est pas la vitrine : c'est la partie professionnelle, avec
+     les dates libres et les prix a la baht. On n'y entre qu'en laissant une
+     adresse, et le serveur garde la fiche.
 
-     Deux portes, et deux maisons derriere. Qui s'enregistre voit tout. Qui
-     passe sans s'enregistrer garde les dates, le calendrier et le choix des
-     prestations, mais les montants arrivent masques : le premier chiffre
-     seulement, assez pour situer l'ordre de grandeur, pas assez pour s'en
-     servir ou le faire circuler. */
-  var PORTE = "lbv-events-vu";
+     Deux chemins. Google nous donne une adresse deja verifiee et un nom sans
+     que personne tape quoi que ce soit. Ou l'adresse a la main, que nous ne
+     verifions pas : nous ne savons pas encore envoyer un code, et faire
+     patienter un prospect devant une boite vide serait pire que de le
+     laisser entrer. La base distingue les deux.
+
+     Tant que le serveur n'a pas repondu, INSCRIT est faux et les montants
+     sortent masques : sans cela les prix s'afficheraient en clair une
+     fraction de seconde, avant que la porte ne se pose par-dessus. */
   var INSCRIT = false;
+  var MOI = null;
   var porte = el("porte");
-  try {
-    var vu = localStorage.getItem(PORTE);
-    /* "oui" est l'ancienne forme, d'avant les deux portes : on la traite en
-       inscrit plutot que de masquer les prix a quelqu'un qui les voyait. */
-    INSCRIT = vu === "inscrit" || vu === "oui";
-  } catch (e) {}
 
   /* Promettre le prix a la baht au-dessus d'un montant masque, ce serait se
      contredire a l'ecran. Le titre dit ce que le visiteur voit vraiment. */
@@ -49,30 +47,147 @@
     if (devis) montre(devis);
     dessinePlan();
   }
-  function passe(quoi){
-    INSCRIT = quoi === "inscrit";
-    if (porte){ porte.hidden = true; document.body.style.overflow = ""; }
-    try { localStorage.setItem(PORTE, quoi); } catch (e) {}
+
+  /* On ne redemande pas ce qu'on a deja. L'adresse arrive dans le
+     formulaire de demande, et le nom avec elle quand Google l'a donne. */
+  function rempli(){
+    if (!MOI) return;
+    var m = el("q-mail"), n = el("q-nom"), o = el("q-org");
+    if (m && !m.value) m.value = MOI.mail;
+    if (n && !n.value && MOI.nom) n.value = MOI.nom;
+    if (o && !o.value && MOI.societe) o.value = MOI.societe;
+  }
+
+  function entre(moi){
+    MOI = moi || null;
+    INSCRIT = !!moi;
+    if (porte && INSCRIT){ porte.hidden = true; document.body.style.overflow = ""; }
+    rempli();
     rafraichit();
   }
   function rouvre(){
-    if (!porte) return;
+    if (!porte || INSCRIT) return;
     porte.hidden = false;
     document.body.style.overflow = "hidden";
-    var b = el("porte-go"); if (b && b.focus) b.focus();
+    var b = el("porte-mail"); if (b && b.focus) b.focus();
   }
-  if (porte){
-    if (INSCRIT || (function(){ try { return !!localStorage.getItem(PORTE); }
-                                catch (e) { return false; } })())
-      porte.hidden = true;
-    else document.body.style.overflow = "hidden";
+  function ditPorte(t, non){
+    var d = el("porte-dit");
+    if (!d) return;
+    d.className = non ? "dit non" : "dit";
+    d.textContent = t || "";
+  }
+  function attend(oui){
+    var b = el("porte-go");
+    if (b) b.disabled = oui;
+    var z = porte && porte.querySelector(".boite");
+    if (z) z.classList.toggle("part", oui);
+  }
 
-    el("porte-go").addEventListener("click", function(){ passe("inscrit"); });
-    el("porte-non").addEventListener("click", function(){ passe("visiteur"); });
-    addEventListener("keydown", function(e){
-      if (!porte.hidden && e.key === "Escape") passe("visiteur");
+  /* L'inscription, par l'un ou l'autre chemin. Le serveur repond qui il a
+     retenu : c'est lui qui le dit, pas nous. */
+  function inscris(chemin, corps){
+    attend(true);
+    ditPorte("One moment\u2026");
+    return fetch(chemin, { method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(corps) })
+      .then(function(r){ return r.json().then(function(v){
+        return { statut: r.status, v: v }; }); })
+      .then(function(r){
+        attend(false);
+        if (r.v && r.v.erreur === "mail"){
+          ditPorte("That address does not look complete.", true);
+          var m = el("porte-mail"); if (m) m.focus();
+          return;
+        }
+        if (r.v && r.v.erreur === "jeton_refuse"){
+          ditPorte("Google did not confirm that. Leave your email instead.", true);
+          return;
+        }
+        if (r.v && r.v.erreur){
+          ditPorte("Something went wrong on our side. Try your email.", true);
+          return;
+        }
+        ditPorte("");
+        entre(r.v.moi);
+      })
+      .catch(function(){
+        attend(false);
+        ditPorte("That did not go through. Try again.", true);
+      });
+  }
+
+  if (porte){
+    document.body.style.overflow = "hidden";
+    var f = el("porte-f");
+    if (f) f.addEventListener("submit", function(e){
+      e.preventDefault();
+      var mail = (el("porte-mail").value || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)){
+        ditPorte("We need an email we can answer on.", true);
+        el("porte-mail").focus();
+        return;
+      }
+      inscris("/api/events/inscrit",
+        { mail: mail, nom: (el("porte-nom").value || "").trim() });
     });
   }
+
+  /* Le bouton de Google est dessine par Google : c'est sa marque, et il la
+     met a jour sans nous. Sans identifiant pose sur le Worker, le script
+     n'est meme pas charge et seule l'adresse a la main reste. */
+  function poseGoogle(client){
+    var z = el("porte-gg");
+    if (!z || !client) return;
+    window.__lbvGoogle = function(rep){
+      if (rep && rep.credential)
+        inscris("/api/events/google", { credential: rep.credential });
+    };
+    function cache(){
+      z.hidden = true;
+      var ou = el("porte-ou"); if (ou) ou.hidden = true;
+    }
+    var s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client";
+    s.async = true;
+    s.onerror = cache;
+    s.onload = function(){
+      if (!window.google || !window.google.accounts ||
+          !window.google.accounts.id) return cache();
+      try {
+        window.google.accounts.id.initialize({
+          client_id: client, callback: window.__lbvGoogle,
+          ux_mode: "popup", auto_select: false
+        });
+        window.google.accounts.id.renderButton(z, {
+          type: "standard", theme: "outline", size: "large",
+          text: "continue_with", shape: "rectangular", width: 320,
+          logo_alignment: "left"
+        });
+      } catch (e) { return cache(); }
+      /* Le script peut repondre et ne rien dessiner : identifiant refuse,
+         origine non declaree, reseau coupe au milieu. Un cadre vide sous un
+         "or" promettrait un bouton qui n'existe pas. */
+      if (!z.firstChild) return cache();
+      z.hidden = false;
+      var ou = el("porte-ou"); if (ou) ou.hidden = false;
+    };
+    document.head.appendChild(s);
+  }
+
+  /* Un seul aller-retour en arrivant : le bouton Google a afficher, et qui
+     est deja entre. */
+  fetch("/api/events/porte", { headers: { accept: "application/json" } })
+    .then(function(r){ return r.json(); })
+    .then(function(v){
+      if (v && v.moi) entre(v.moi);
+      if (v && v.google) poseGoogle(v.client);
+    })
+    .catch(function(){
+      ditPorte("We could not reach the door. Your email still works.", true);
+    });
+
   document.addEventListener("click", function(e){
     var b = e.target && e.target.closest ? e.target.closest("[data-entre]") : null;
     if (!b) return;
@@ -97,6 +212,7 @@
 
   if (!el("calc")) return;
   titrePrix();
+  rempli();
 
   /* Combien ils sont. Une seule lecture du champ, pour que le calcul du
      serveur et ce qu'on ecrit a l'ecran ne divergent jamais. */
